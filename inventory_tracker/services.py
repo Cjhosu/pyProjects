@@ -1,7 +1,14 @@
 from datetime import date
 
 from extensions import db
-from models import Material, MaterialPurchase, MaterialType, Product, ProductionRun
+from models import (
+    Material,
+    MaterialPurchase,
+    MaterialType,
+    MaterialWaste,
+    Product,
+    ProductionRun,
+)
 
 UNCATEGORIZED_LABEL = "Uncategorized"
 
@@ -18,6 +25,20 @@ def record_purchase(material, purchase_date, quantity, total_cost, note=None):
     db.session.add(purchase)
     db.session.commit()
     return purchase
+
+
+def record_waste(material, waste_date, quantity, note=None):
+    """Logs wasted material and deducts it from the material's on-hand count."""
+    waste = MaterialWaste(
+        material_id=material.id,
+        waste_date=waste_date,
+        quantity=quantity,
+        note=note,
+    )
+    material.quantity_on_hand -= quantity
+    db.session.add(waste)
+    db.session.commit()
+    return waste
 
 
 def get_planned_requirements():

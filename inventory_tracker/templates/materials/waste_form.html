@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Log Waste - {{ material.name }}{% endblock %}
+{% block content %}
+  <h1>Log waste: {{ material.name }}</h1>
+  <p>On hand: {{ material.quantity_on_hand }} {{ material.unit }}. Logged waste is deducted from this.</p>
+
+  <form method="post">
+    <div class="field">
+      <label for="waste_date">Date</label>
+      <input type="date" id="waste_date" name="waste_date" value="{{ form.get('waste_date', '') }}">
+    </div>
+    <div class="field">
+      <label for="quantity">Quantity wasted ({{ material.unit }})</label>
+      <input type="number" step="any" id="quantity" name="quantity" value="{{ form.get('quantity', '') }}" required>
+    </div>
+    <div class="field">
+      <label for="note">Note (optional)</label>
+      <input type="text" id="note" name="note" value="{{ form.get('note', '') }}">
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">Save waste</button>
+    </div>
+  </form>
+{% endblock %}

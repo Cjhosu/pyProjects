@@ -30,13 +30,14 @@
       <input type="number" step="any" id="reorder_point" name="reorder_point"
              value="{{ form.get('reorder_point', material.reorder_point if material else 0) }}">
     </div>
-    {% if not material %}
-      <div class="field">
-        <label for="quantity_on_hand">Starting quantity on hand</label>
-        <input type="number" step="any" id="quantity_on_hand" name="quantity_on_hand"
-               value="{{ form.get('quantity_on_hand', 0) }}">
-      </div>
-    {% endif %}
+    <div class="field">
+      <label for="quantity_on_hand">{{ 'Quantity on hand' if material else 'Starting quantity on hand' }}</label>
+      <input type="number" step="any" id="quantity_on_hand" name="quantity_on_hand"
+             value="{{ form.get('quantity_on_hand', material.quantity_on_hand if material else 0) }}">
+      {% if material %}
+        <small>Manually correct the amount on hand (e.g. after a physical count).</small>
+      {% endif %}
+    </div>
     <div class="field">
       <label for="manual_unit_cost">
         {% if material %}Cost per unit (manual override){% else %}Cost per unit (optional){% endif %}

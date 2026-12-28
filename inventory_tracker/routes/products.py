@@ -135,15 +135,6 @@ def new_product():
             errors.append(str(exc))
             yield_quantity = 1
         try:
-            quantity_on_hand = _parse_float(
-                request.form.get("quantity_on_hand", "0"), "Starting quantity on hand"
-            )
-            if quantity_on_hand < 0:
-                errors.append("Starting quantity on hand cannot be negative")
-        except ValueError as exc:
-            errors.append(str(exc))
-            quantity_on_hand = 0
-        try:
             sale_price = _parse_optional_float(request.form.get("sale_price"), "Sale price")
             if sale_price is not None and sale_price < 0:
                 errors.append("Sale price cannot be negative")
@@ -175,7 +166,7 @@ def new_product():
             description=description,
             unit_label=unit_label,
             yield_quantity=yield_quantity,
-            quantity_on_hand=quantity_on_hand,
+            quantity_on_hand=0,
             sale_price=sale_price,
         )
         for material_id, quantity in rows:
@@ -218,15 +209,6 @@ def edit_product(product_id):
             errors.append(str(exc))
             yield_quantity = product.yield_quantity
         try:
-            quantity_on_hand = _parse_float(
-                request.form.get("quantity_on_hand", "0"), "Quantity on hand"
-            )
-            if quantity_on_hand < 0:
-                errors.append("Quantity on hand cannot be negative")
-        except ValueError as exc:
-            errors.append(str(exc))
-            quantity_on_hand = product.quantity_on_hand
-        try:
             sale_price = _parse_optional_float(request.form.get("sale_price"), "Sale price")
             if sale_price is not None and sale_price < 0:
                 errors.append("Sale price cannot be negative")
@@ -259,7 +241,6 @@ def edit_product(product_id):
         product.description = description
         product.unit_label = unit_label
         product.yield_quantity = yield_quantity
-        product.quantity_on_hand = quantity_on_hand
         product.sale_price = sale_price
         # Delete the old recipe lines and flush before adding the new ones,
         # otherwise SQLAlchemy may try to insert a (product_id, material_id)
@@ -302,6 +283,22 @@ def detail(product_id):
         cost_value=cost_value,
         sale_value=sale_value,
     )
+
+
+@bp.route("/<int:product_id>/quantity", methods=["POST"])
+def update_quantity(product_id):
+    product = Product.query.get_or_404(product_id)
+    try:
+        quantity_on_hand = _parse_float(request.form.get("quantity_on_hand"), "Quantity on hand")
+        if quantity_on_hand < 0:
+            raise ValueError("Quantity on hand cannot be negative")
+    except ValueError as exc:
+        flash(str(exc), "error")
+    else:
+        product.quantity_on_hand = quantity_on_hand
+        db.session.commit()
+        flash("Quantity on hand updated", "success")
+    return redirect(url_for("products.detail", product_id=product.id))
 
 
 @bp.route("/<int:product_id>/delete", methods=["POST"])

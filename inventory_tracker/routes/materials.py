@@ -10,6 +10,7 @@ from services import (
     get_projected_inventory,
     get_total_inventory_value,
     record_purchase,
+    record_waste,
 )
 
 bp = Blueprint("materials", __name__, url_prefix="/materials")
@@ -147,6 +148,15 @@ def edit_material(material_id):
             errors.append(str(exc))
             reorder_point = material.reorder_point
         try:
+            quantity_on_hand = _parse_float(
+                request.form.get("quantity_on_hand", ""), "Quantity on hand"
+            )
+            if quantity_on_hand < 0:
+                errors.append("Quantity on hand cannot be negative")
+        except ValueError as exc:
+            errors.append(str(exc))
+            quantity_on_hand = material.quantity_on_hand
+        try:
             manual_unit_cost = _parse_optional_float(
                 request.form.get("manual_unit_cost"), "Cost per unit"
             )
@@ -179,6 +189,7 @@ def edit_material(material_id):
         material.name = name
         material.unit = unit
         material.reorder_point = reorder_point
+        material.quantity_on_hand = quantity_on_hand
         material.manual_unit_cost = manual_unit_cost
         material.material_type_id = material_type_id
         db.session.commit()
@@ -242,6 +253,47 @@ def new_purchase(material_id):
         return redirect(url_for("materials.detail", material_id=material.id))
 
     return render_template("materials/purchase_form.html", material=material, form={})
+
+
+@bp.route("/<int:material_id>/waste", methods=["GET", "POST"])
+def new_waste(material_id):
+    material = Material.query.get_or_404(material_id)
+
+    if request.method == "POST":
+        errors = []
+        waste_date_raw = request.form.get("waste_date", "").strip()
+        try:
+            waste_date = date.fromisoformat(waste_date_raw) if waste_date_raw else date.today()
+        except ValueError:
+            errors.append("Waste date must be a valid date")
+            waste_date = date.today()
+
+        try:
+            quantity = _parse_float(request.form.get("quantity"), "Quantity")
+            if quantity <= 0:
+                errors.append("Quantity must be greater than zero")
+            elif quantity > material.quantity_on_hand:
+                errors.append(
+                    "Quantity can't exceed the {} {} on hand".format(
+                        material.quantity_on_hand, material.unit
+                    )
+                )
+        except ValueError as exc:
+            errors.append(str(exc))
+            quantity = 0
+
+        note = request.form.get("note", "").strip() or None
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template("materials/waste_form.html", material=material, form=request.form)
+
+        record_waste(material, waste_date, quantity, note)
+        flash("Waste recorded", "success")
+        return redirect(url_for("materials.detail", material_id=material.id))
+
+    return render_template("materials/waste_form.html", material=material, form={})
 
 
 @bp.route("/<int:material_id>/delete", methods=["POST"])

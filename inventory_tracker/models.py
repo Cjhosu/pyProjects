@@ -33,6 +33,13 @@ class Material(db.Model):
     product_lines = db.relationship(
         "ProductMaterial", backref="material", lazy=True, cascade="all, delete-orphan"
     )
+    waste_entries = db.relationship(
+        "MaterialWaste",
+        backref="material",
+        lazy=True,
+        cascade="all, delete-orphan",
+        order_by="desc(MaterialWaste.waste_date), desc(MaterialWaste.id)",
+    )
 
     @property
     def latest_purchase(self):
@@ -70,6 +77,16 @@ class MaterialPurchase(db.Model):
         if not self.quantity:
             return None
         return self.total_cost / self.quantity
+
+
+class MaterialWaste(db.Model):
+    __tablename__ = "material_waste"
+
+    id = db.Column(db.Integer, primary_key=True)
+    material_id = db.Column(db.Integer, db.ForeignKey("material.id"), nullable=False)
+    waste_date = db.Column(db.Date, nullable=False, default=date.today)
+    quantity = db.Column(db.Float, nullable=False)
+    note = db.Column(db.String(255), nullable=True)
 
 
 class Product(db.Model):

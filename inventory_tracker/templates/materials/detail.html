@@ -25,6 +25,7 @@
   <p>
     <a class="btn" href="{{ url_for('materials.edit_material', material_id=material.id) }}">Edit</a>
     <a class="btn" href="{{ url_for('materials.new_purchase', material_id=material.id) }}">Log purchase</a>
+    <a class="btn" href="{{ url_for('materials.new_waste', material_id=material.id) }}">Log waste</a>
     <form method="post" action="{{ url_for('materials.delete_material', material_id=material.id) }}"
           style="display: inline;"
           onsubmit="return confirm('Delete this material? This also deletes its purchase history and cannot be undone.');">
@@ -48,5 +49,21 @@
     </table>
   {% else %}
     <p>No purchases logged yet.</p>
+  {% endif %}
+
+  <h2>Waste history</h2>
+  {% if material.waste_entries %}
+    <table>
+      <tr><th>Date</th><th>Quantity</th><th>Note</th></tr>
+      {% for waste in material.waste_entries %}
+        <tr>
+          <td>{{ waste.waste_date }}</td>
+          <td>{{ waste.quantity }} {{ material.unit }}</td>
+          <td>{{ waste.note or '' }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No waste logged yet.</p>
   {% endif %}
 {% endblock %}
